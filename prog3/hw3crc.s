@@ -19,31 +19,55 @@ section .text
 # Void type 
 # local variables are char remainder, int dividend and char bit
 crcInit:
-	#r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable
+	# r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable
 	#mov $0, dividend
 	#mov $8, bit
 	#mov $0, remainder
-	xor %r10, %r10 	
+	xor %r10, %r10 
+	xor %r11, %r11
+	mov $8, %r11
 
+	# Remainder loop
 	forloop1:
 		mov %r10, %al 
 		mov $crcTable, %r13
+		
+		jmp forloop2
 
+	store:
 		# Move remainder into the location of crcTable's current index
-		mov %al, (%r13, %r10, 1)
+		movb %al, (%r13, %r10, 1)
 
 		# if dividend is less than 256 loop again
 		cmp $256, %r10 
-		jl add1
+		jl incrementloop
 		jmp crcFast
 
 	incrementLoop:
-		add $1, %r10
+		inc %r10
 		jmp forloop1
 
-	#bit loop starts here somewhere idk
+	# Double check, there might be a logical error with ZF somewhere
+	# Bit loop
 	forloop2:
-			
+		# & the remainder (%al) with the polynomial d5
+		test %r11, %r11
+		je store	
+
+		# & the remainder (%al) with the polynomial d5
+		testb $128, %al 		
+		je if
+		jne else 		
+		
+	if:
+		shlb $1, %al
+		or POLYNOMIAL, %al
+		dec %r11
+		jmp forloop2	
+	else:
+		shlb $1, %al
+		dec %r11
+		jmp forloop2	
 
 # Char type, returns a char named remainder
 # Pass in char * message as arg 1 and long nBytes as arg 2 (rdi, rsi)
