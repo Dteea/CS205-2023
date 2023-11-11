@@ -35,4 +35,4 @@ hw3crc: hw3.o hw3crc.o
 	gcc -g -o hw3crc $(CFLAGS) $(DFLAGS) hw3.o hw3crc.o
 
 hw3crc.o: hw3crc.s
-	as --64 -o $(CFLAGS) $(DFLAGS) hw3crc.o hw3crc.s
+	as --64  $(DFLAGS) -o hw3crc.o hw3crc.s

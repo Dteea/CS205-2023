@@ -13,34 +13,31 @@
 #Functions in crc.c
 .global crcInit
 .global crcFast
-
-section .text
-
+.local crcTable
+.text
 # Void type 
 # local variables are char remainder, int dividend and char bit
 crcInit:
 	# r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable
-	#mov $0, dividend
-	#mov $8, bit
-	#mov $0, remainder
 	xor %r10, %r10 
 	xor %r11, %r11
 	mov $8, %r11
 
+	mov $crcTable, %r13
 	# Remainder loop
 	forloop1:
-		mov %r10, %al 
-		mov $crcTable, %r13
-		
+		mov %r10, %rax
 		jmp forloop2
+
 
 	store:
 		# Move remainder into the location of crcTable's current index
+		#seg fault here too
 		movb %al, (%r13, %r10, 1)
 
 		# if dividend is less than 256 loop again
 		cmp $256, %r10 
-		jl incrementloop
+		jl incrementLoop
 		jmp crcFast
 
 	incrementLoop:
@@ -50,7 +47,7 @@ crcInit:
 	# Double check, there might be a logical error with ZF somewhere
 	# Bit loop
 	forloop2:
-		# & the remainder (%al) with the polynomial d5
+
 		test %r11, %r11
 		je store	
 
@@ -71,13 +68,30 @@ crcInit:
 
 # Char type, returns a char named remainder
 # Pass in char * message as arg 1 and long nBytes as arg 2 (rdi, rsi)
+
+# rax, rbx, rcx, rdx, rdi, rsi, (pointers) rbp, rsp (64 bit)
+# Let rbx be unsigned char data, rcx be char remainder, and rdx for long byte, r15 holds pointer to crcTable
 crcFast:
+	xor %rbx, %rbx
+	xor %rcx, %rcx
+	xor %rdx, %rdx
+	xor %r15, %r15
+	mov $0, %rdx
+	mov $crcTable, %r15
+	loop:
+		xor (%rdi, %rdx, 1), %rcx
+		mov %rcx, %rbx	
+		#problem here
+		mov (%r15, %rbx, 1), %rcx
+		mov %rcx, %rax
+		inc %rdx
+		cmp %rdx, %rsi
+		jge loop		
+		ret	
 
 
-
-section .data
+.data
 POLYNOMIAL: 
 	.byte 0xD5
-# .local remainder, dividend, bit, byte, data
 # Storage for a char array
 .comm crcTable 256 
