@@ -32,7 +32,6 @@ crcInit:
 
 	store:
 		# Move remainder into the location of crcTable's current index
-		#seg fault here too
 		movb %al, (%r13, %r10, 1)
 
 		# if dividend is less than 256 loop again
@@ -58,7 +57,7 @@ crcInit:
 		
 	if:
 		shlb $1, %al
-		or POLYNOMIAL, %al
+		xorb POLYNOMIAL, %al
 		dec %r11
 		jmp forloop2	
 	else:
@@ -68,25 +67,22 @@ crcInit:
 
 # Char type, returns a char named remainder
 # Pass in char * message as arg 1 and long nBytes as arg 2 (rdi, rsi)
-
 # rax, rbx, rcx, rdx, rdi, rsi, (pointers) rbp, rsp (64 bit)
-# Let rbx be unsigned char data, rcx be char remainder, and rdx for long byte, r15 holds pointer to crcTable
+# Let rbx be unsigned char data, cl be char remainder, and rdx for long byte, r15 holds pointer to crcTable
 crcFast:
 	xor %rbx, %rbx
 	xor %rcx, %rcx
 	xor %rdx, %rdx
 	xor %r15, %r15
-	mov $0, %rdx
 	mov $crcTable, %r15
 	loop:
-		xor (%rdi, %rdx, 1), %rcx
-		mov %rcx, %rbx	
-		#problem here
-		mov (%r15, %rbx, 1), %rcx
-		mov %rcx, %rax
+		xorb (%rdi, %rdx, 1), %cl
+		movb %cl, %bl	
+		movb (%r15, %rbx, 1), %cl
+		movb %cl, %al
 		inc %rdx
 		cmp %rdx, %rsi
-		jge loop		
+		jl loop		
 		ret	
 
 
