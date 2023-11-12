@@ -14,19 +14,24 @@
 .global crcInit
 .global crcFast
 .local crcTable
+
+
 .text
 # Void type 
 # local variables are char remainder, int dividend and char bit
+# TODO: Clean up, def can simplify logic + remove clutter if time permits
 crcInit:
+	# TEMP save how many bytes in the string to a register
 	# r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable
 	xor %r10, %r10 
 	xor %r11, %r11
 	mov $8, %r11
 
 	mov $crcTable, %r13
+
 	# Remainder loop
 	forloop1:
-		mov %r10, %rax
+		movl %r10d, %eax
 		jmp forloop2
 
 
@@ -43,7 +48,6 @@ crcInit:
 		inc %r10
 		jmp forloop1
 
-	# Double check, there might be a logical error with ZF somewhere
 	# Bit loop
 	forloop2:
 
@@ -68,23 +72,27 @@ crcInit:
 # Char type, returns a char named remainder
 # Pass in char * message as arg 1 and long nBytes as arg 2 (rdi, rsi)
 # rax, rbx, rcx, rdx, rdi, rsi, (pointers) rbp, rsp (64 bit)
-# Let rbx be unsigned char data, cl be char remainder, and rdx for long byte, r15 holds pointer to crcTable
+# Let bl be unsigned char data, cl be char remainder, and rdx for long byte, r15 holds pointer to crcTable
 crcFast:
 	xor %rbx, %rbx
 	xor %rcx, %rcx
 	xor %rdx, %rdx
 	xor %r15, %r15
 	mov $crcTable, %r15
+	# rsi does not have the second argument idk why wtf
+	condition:
+		cmp %rsi, %rdx 
+		jl loop	
+		ret
 	loop:
+		
 		xorb (%rdi, %rdx, 1), %cl
 		movb %cl, %bl	
-		movb (%r15, %rbx, 1), %cl
+		movb (%r15, %rdx, 1), %cl
 		movb %cl, %al
 		inc %rdx
-		cmp %rdx, %rsi
-		jl loop		
-		ret	
-
+		jmp condition
+	
 
 .data
 POLYNOMIAL: 
