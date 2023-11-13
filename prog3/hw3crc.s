@@ -20,76 +20,82 @@
 # Void type 
 # local variables are char remainder, int dividend and char bit
 # TODO: Clean up, def can simplify logic + remove clutter if time permits
+
 crcInit:
-	# TEMP save how many bytes in the string to a register
 	# r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable
+	xor %rax, %rax
 	xor %r10, %r10 
 	xor %r11, %r11
-	mov $8, %r11
-
+	movb $8, %r11b
 	mov $crcTable, %r13
 
 	# Remainder loop
+	# Dividend < 256
+	loop1Condition:
+		cmp $256, %r10 
+		jl forloop1 
+		ret	
+
 	forloop1:
 		movl %r10d, %eax
-		jmp forloop2
+		jmp loop2Condition 
 
 
 	store:
-		# Move remainder into the location of crcTable's current index
+		# Move remainder into crcTable's current index location 
+		movb $8, %r11b
 		movb %al, (%r13, %r10, 1)
-
-		# if dividend is less than 256 loop again
-		cmp $256, %r10 
-		jl incrementLoop
-		jmp crcFast
-
-	incrementLoop:
 		inc %r10
-		jmp forloop1
+		jmp loop1Condition
 
-	# Bit loop
+	#Bit loop
+	# Bit > 0
+	loop2Condition:
+		cmpb $0, %r11b
+		jg forloop2
+		jmp store 
+	
 	forloop2:
-
-		test %r11, %r11
-		je store	
 
 		# & the remainder (%al) with the polynomial d5
 		testb $128, %al 		
-		je if
-		jne else 		
+		jne if 
+		je else 		
 		
 	if:
 		shlb $1, %al
 		xorb POLYNOMIAL, %al
 		dec %r11
-		jmp forloop2	
+		jmp loop2Condition	
 	else:
 		shlb $1, %al
 		dec %r11
-		jmp forloop2	
+		jmp loop2Condition
 
 # Char type, returns a char named remainder
 # Pass in char * message as arg 1 and long nBytes as arg 2 (rdi, rsi)
 # rax, rbx, rcx, rdx, rdi, rsi, (pointers) rbp, rsp (64 bit)
 # Let bl be unsigned char data, cl be char remainder, and rdx for long byte, r15 holds pointer to crcTable
 crcFast:
+	# Clear registers for this function
+	xor %rax, %rax
 	xor %rbx, %rbx
 	xor %rcx, %rcx
 	xor %rdx, %rdx
 	xor %r15, %r15
 	mov $crcTable, %r15
-	# rsi does not have the second argument idk why wtf
+
+	# byte < nBytes
 	condition:
 		cmp %rsi, %rdx 
 		jl loop	
+		movb %cl, %al
 		ret
 	loop:
 		
 		xorb (%rdi, %rdx, 1), %cl
 		movb %cl, %bl	
-		movb (%r15, %rdx, 1), %cl
-		movb %cl, %al
+		movb (%r15, %rbx, 1), %cl
 		inc %rdx
 		jmp condition
 	

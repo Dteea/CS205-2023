@@ -24,7 +24,7 @@ clean:
 	rm -f *.o hw3crc
 
 zip:
-	zip ${USER}.zip Makefile hw3.c crc.c
+	zip ${USER}.zip Makefile hw3.c crc.c hw3crc.s hw3crc.o hw3crc
 
 
 #####################################################
