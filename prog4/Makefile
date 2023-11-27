@@ -4,7 +4,7 @@
 CFLAGS= -ansi -pedantic -O0 -Wall -Werror -no-pie
 DFLAGS = -g
 
-all: hw3 hw3crc
+all: hw3 hw4crc
 
 hw3: hw3.o crc.o
 	gcc -g -o hw3 $(CFLAGS) $(DFLAGS) hw3.o crc.o
@@ -21,10 +21,10 @@ crc.o: crc.c
 #########################################################################
 
 clean:
-	rm -f *.o hw3crc
+	rm -f *.o hw4crc hw3
 
 zip:
-	zip ${USER}.zip Makefile hw3.c crc.c hw3crc.s hw3crc.o hw3crc
+	zip ${USER}.zip Makefile hw3.c crc.c hw4crc.s hw4crc.o hw4crc
 
 
 #####################################################
@@ -32,8 +32,8 @@ zip:
 #####################################################
 
 
-hw3crc: hw3.o hw3crc.o
-	gcc -g -o hw3crc $(CFLAGS) $(DFLAGS) hw3.o hw3crc.o
+hw4crc: hw3.o hw4crc.o
+	gcc -g -o hw4crc $(CFLAGS) $(DFLAGS) hw3.o hw4crc.o
 
-hw3crc.o: hw3crc.s
-	as --64  $(DFLAGS) -o hw3crc.o hw3crc.s
+hw4crc.o: hw4crc.s
+	as --64  $(DFLAGS) -o hw4crc.o hw4crc.s

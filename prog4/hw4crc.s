@@ -17,15 +17,16 @@
 
 
 .text
+
 # Void type 
 # local variables are char remainder, int dividend and char bit
-# TODO: Clean up, def can simplify logic + remove clutter if time permits
-
+# If time permits, rewrite loop logic, make it follow more of line by line instead of a bunch of jumps
 crcInit:
-	# r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable
+	# r10 = dividend, r11 = bit, al = remainder, r13 = pointer to crcTable, r14 = cmov
 	xor %rax, %rax
 	xor %r10, %r10 
 	xor %r11, %r11
+	xor %r12, %r12
 	movb $8, %r11b
 	mov $crcTable, %r13
 
@@ -38,8 +39,27 @@ crcInit:
 
 	forloop1:
 		movl %r10d, %eax
+		#movl %eax, %r14d
 		jmp loop2Condition 
 
+
+	#Bit loop
+	# Bit > 0
+	loop2Condition:
+		cmpb $0, %r11b
+		jg forloop2
+		jmp store 
+
+	forloop2:
+		# & the remainder (%al) with the polynomial d5
+		xor %r14, %r14
+		testb $128, %al 		
+		cmovnz POLYNOMIAL, %r14
+		shlb $1, %al
+		xorb %r14b, %al
+
+		dec %r11
+		jmp loop2Condition
 
 	store:
 		# Move remainder into crcTable's current index location 
@@ -48,29 +68,6 @@ crcInit:
 		inc %r10
 		jmp loop1Condition
 
-	#Bit loop
-	# Bit > 0
-	loop2Condition:
-		cmpb $0, %r11b
-		jg forloop2
-		jmp store 
-	
-	forloop2:
-
-		# & the remainder (%al) with the polynomial d5
-		testb $128, %al 		
-		jne if 
-		je else 		
-		
-	if:
-		shlb $1, %al
-		xorb POLYNOMIAL, %al
-		dec %r11
-		jmp loop2Condition	
-	else:
-		shlb $1, %al
-		dec %r11
-		jmp loop2Condition
 
 # Char type, returns a char named remainder
 # Pass in char * message as arg 1 and long nBytes as arg 2 (rdi, rsi)
